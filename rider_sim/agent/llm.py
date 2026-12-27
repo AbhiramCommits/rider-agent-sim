@@ -25,6 +25,7 @@ import contextlib
 import hashlib
 import json
 import os
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -37,8 +38,12 @@ from rider_sim.config import LLM_CACHE_DB
 console = Console()
 
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5"
-DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+DEFAULT_OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 DEFAULT_MAX_TOKENS = 1024
+
+# Costs of the calls made by the current task. Riders run side by side on one
+# client, so the client's running total cannot be split into decisions.
+CALL_COSTS: ContextVar[list[float] | None] = ContextVar("CALL_COSTS", default=None)
 
 # Price estimates (USD per 1M tokens) used for the cost-per-decision metric.
 # Defaults are snapshot estimates from provider pricing pages; override via
@@ -67,6 +72,15 @@ def price_per_1m(provider: str) -> tuple[float, float]:
         with contextlib.suppress(ValueError):
             output_price = float(raw_output)
     return input_price, output_price
+
+
+def cached_input_price(provider: str, input_price: float) -> float:
+    """Price of input tokens served from the provider's prompt cache."""
+    raw = os.getenv(f"{provider.upper()}_CACHED_INPUT_PRICE_PER_1M")
+    if raw is not None:
+        with contextlib.suppress(ValueError):
+            return float(raw)
+    return input_price
 
 
 def _request_token_count(request: LLMRequest) -> int:
@@ -123,6 +137,10 @@ class LLMRequest:
 class LLMResponse:
     content: str
     tool_calls: tuple[ToolCall, ...] = ()
+    # Token counts reported by the provider; None when the backend reports none.
+    input_tokens: int | None = None
+    cached_input_tokens: int = 0
+    output_tokens: int | None = None
 
 
 class RetryableProviderError(Exception):
@@ -225,7 +243,13 @@ class AnthropicBackend:
                         arguments=dict(getattr(block, "input", {})),
                     )
                 )
-        return LLMResponse(content="\n".join(content_parts), tool_calls=tuple(tool_calls))
+        usage = getattr(message, "usage", None)
+        return LLMResponse(
+            content="\n".join(content_parts),
+            tool_calls=tuple(tool_calls),
+            input_tokens=getattr(usage, "input_tokens", None),
+            output_tokens=getattr(usage, "output_tokens", None),
+        )
 
 
 class OpenAIBackend:
@@ -272,7 +296,7 @@ class OpenAIBackend:
         return native
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
-        from openai import APIStatusError
+        from openai import APIConnectionError, APIStatusError
 
         kwargs: dict[str, Any] = {
             "model": request.model,
@@ -282,6 +306,9 @@ class OpenAIBackend:
         }
         if request.seed is not None:
             kwargs["seed"] = request.seed
+        extra_body = os.getenv("OPENAI_EXTRA_BODY")
+        if extra_body:
+            kwargs["extra_body"] = json.loads(extra_body)
         if request.tools:
             kwargs["tools"] = [
                 {
@@ -297,6 +324,8 @@ class OpenAIBackend:
             kwargs["tool_choice"] = "auto"
         try:
             completion = await self._client.chat.completions.create(**kwargs)
+        except APIConnectionError as exc:
+            raise RetryableProviderError(0, str(exc)) from exc
         except APIStatusError as exc:
             if exc.status_code == 429 or exc.status_code >= 500:
                 raise RetryableProviderError(int(exc.status_code), str(exc)) from exc
@@ -311,7 +340,15 @@ class OpenAIBackend:
             tool_calls.append(
                 ToolCall(id=str(call.id), name=call.function.name, arguments=arguments)
             )
-        return LLMResponse(content=message.content or "", tool_calls=tuple(tool_calls))
+        usage = getattr(completion, "usage", None)
+        details = getattr(usage, "prompt_tokens_details", None)
+        return LLMResponse(
+            content=message.content or "",
+            tool_calls=tuple(tool_calls),
+            input_tokens=getattr(usage, "prompt_tokens", None),
+            cached_input_tokens=int(getattr(details, "cached_tokens", 0) or 0),
+            output_tokens=getattr(usage, "completion_tokens", None),
+        )
 
 
 @dataclass
@@ -414,10 +451,23 @@ class LLMClient:
         )
 
     def _record_cost(self, request: LLMRequest, response: LLMResponse) -> None:
+        """Cost from the provider's token counts, or from text length without them."""
         input_price, output_price = price_per_1m(self.backend.name)
-        input_tokens = _request_token_count(request)
-        output_tokens = _response_token_count(response)
-        self._cost_usd += (input_tokens * input_price + output_tokens * output_price) / 1_000_000.0
+        cached = response.cached_input_tokens
+        if response.input_tokens is not None and response.output_tokens is not None:
+            input_tokens, output_tokens = response.input_tokens, response.output_tokens
+        else:
+            input_tokens = _request_token_count(request)
+            output_tokens = _response_token_count(response)
+        cost = (
+            (input_tokens - cached) * input_price
+            + cached * cached_input_price(self.backend.name, input_price)
+            + output_tokens * output_price
+        ) / 1_000_000.0
+        self._cost_usd += cost
+        calls = CALL_COSTS.get()
+        if calls is not None:
+            calls.append(cost)
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
         """One request with caching, concurrency limit, and retry backoff."""

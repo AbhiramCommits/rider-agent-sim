@@ -216,7 +216,7 @@ def test_unrepairable_output_records_parse_failure(tmp_path: Path, trips_fixture
     decision = agent.decide(make_offer())
 
     assert decision.action == "reject"
-    assert decision.confidence == 0.0
+    assert decision.confidence == 0.5
     assert len(agent.parse_failures) == 1
     assert agent.parse_failures[0]["offer_id"] == "o1"
 
@@ -235,7 +235,7 @@ def test_cache_prevents_second_api_call(tmp_path: Path, trips_fixture: Path) -> 
                 trips_path=trips_fixture,
                 seed=5,
             )
-            await agent._decide_async(make_offer("o1"))
+            await agent.decide_async(make_offer("o1"))
 
     asyncio.run(run())
 

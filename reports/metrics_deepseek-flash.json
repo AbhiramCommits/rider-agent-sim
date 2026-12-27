@@ -1,0 +1,433 @@
+{
+  "run_id": "deepseek-flash",
+  "provider": "openai",
+  "model": "deepseek-flash",
+  "seed": 7,
+  "configs": {
+    "full": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.99859375,
+      "auc_ci_low": 0.9954509803921568,
+      "auc_ci_high": 1.0,
+      "brier": 0.188903125,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.20372884615384612,
+        "price_sensitivity=low": 0.17235370370370373,
+        "price_sensitivity=mid": 0.19117592592592592,
+        "wait_tolerance_minutes=high": 0.19461346153846154,
+        "wait_tolerance_minutes=low": 0.17817592592592593,
+        "wait_tolerance_minutes=mid": 0.19413148148148146,
+        "has_transit_alternative=False": 0.18275492957746475,
+        "has_transit_alternative=True": 0.23740555555555554
+      },
+      "ks_passed": 2,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.20618556701030927,
+          "p_value": 0.0005044480421620754,
+          "passed": false
+        },
+        "accepted_wait": {
+          "statistic": 0.10309278350515463,
+          "p_value": 0.25435500387860904,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.0979381443298969,
+          "p_value": 0.3105193225999543,
+          "passed": true
+        }
+      },
+      "elasticity": -0.5266632185701657,
+      "elasticity_ci_low": -1.0648600566622621,
+      "elasticity_ci_high": 0.0011404802166239039,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "PASS",
+      "accept_rate_by_offer": {
+        "as_taken": 0.55,
+        "price_x0.8_surge_x1.0": 0.8,
+        "price_x1.0_surge_x2.0": 0.45,
+        "price_x1.25_surge_x1.0": 0.2875,
+        "price_x1.25_surge_x2.0": 0.225,
+        "price_x1.8_surge_x1.0": 0.1125
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 3.0,
+      "cost_usd": 0.29298596400000015,
+      "cost_per_1k": 0.6103874250000003,
+      "latency_p50": 4.165797228983138,
+      "latency_p95": 5.053008149995002
+    },
+    "prompt_v2": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.99890625,
+      "auc_ci_low": 0.996118979978355,
+      "auc_ci_high": 1.0,
+      "brier": 0.19748625,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.19549038461538457,
+        "price_sensitivity=low": 0.2202611111111111,
+        "price_sensitivity=mid": 0.1766333333333333,
+        "wait_tolerance_minutes=high": 0.20164807692307687,
+        "wait_tolerance_minutes=low": 0.2016018518518519,
+        "wait_tolerance_minutes=mid": 0.18936296296296298,
+        "has_transit_alternative=False": 0.19666478873239435,
+        "has_transit_alternative=True": 0.20396666666666663
+      },
+      "ks_passed": 2,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.19473684210526315,
+          "p_value": 0.001445838551059254,
+          "passed": false
+        },
+        "accepted_wait": {
+          "statistic": 0.1,
+          "p_value": 0.2987170567796673,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.07368421052631578,
+          "p_value": 0.6821828461036871,
+          "passed": true
+        }
+      },
+      "elasticity": -0.6194928413251984,
+      "elasticity_ci_low": -1.2091303022730528,
+      "elasticity_ci_high": -0.13002955678593786,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "PASS",
+      "accept_rate_by_offer": {
+        "as_taken": 0.5125,
+        "price_x0.8_surge_x1.0": 0.8,
+        "price_x1.0_surge_x2.0": 0.4125,
+        "price_x1.25_surge_x1.0": 0.3,
+        "price_x1.25_surge_x2.0": 0.25,
+        "price_x1.8_surge_x1.0": 0.1
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 3.0,
+      "cost_usd": 0.291516414,
+      "cost_per_1k": 0.6073258625000001,
+      "latency_p50": 4.293652457999997,
+      "latency_p95": 5.042352785490221,
+      "auc_delta_vs_full": 0.00031250000000004885,
+      "brier_delta_vs_full": 0.008583124999999997
+    },
+    "no_memory": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.99890625,
+      "auc_ci_low": 0.996044603556582,
+      "auc_ci_high": 1.0,
+      "brier": 0.1874425,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.2022423076923077,
+        "price_sensitivity=low": 0.17194814814814818,
+        "price_sensitivity=mid": 0.18868518518518518,
+        "wait_tolerance_minutes=high": 0.19150576923076926,
+        "wait_tolerance_minutes=low": 0.1838814814814815,
+        "wait_tolerance_minutes=mid": 0.18709074074074075,
+        "has_transit_alternative=False": 0.1832669014084507,
+        "has_transit_alternative=True": 0.22038333333333332
+      },
+      "ks_passed": 2,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.2,
+          "p_value": 0.0011866520107557265,
+          "passed": false
+        },
+        "accepted_wait": {
+          "statistic": 0.10810810810810811,
+          "p_value": 0.2301935460288021,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.0972972972972973,
+          "p_value": 0.34599639610343164,
+          "passed": true
+        }
+      },
+      "elasticity": -0.6152641778926988,
+      "elasticity_ci_low": -1.3560999170705597,
+      "elasticity_ci_high": 0.007583549400960982,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "PASS",
+      "accept_rate_by_offer": {
+        "as_taken": 0.55,
+        "price_x0.8_surge_x1.0": 0.8,
+        "price_x1.0_surge_x2.0": 0.4,
+        "price_x1.25_surge_x1.0": 0.2375,
+        "price_x1.25_surge_x2.0": 0.2125,
+        "price_x1.8_surge_x1.0": 0.1125
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 3.0,
+      "cost_usd": 0.24377972999999997,
+      "cost_per_1k": 0.5078744374999999,
+      "latency_p50": 4.155216521001421,
+      "latency_p95": 5.134195036851452,
+      "auc_delta_vs_full": 0.00031250000000004885,
+      "brier_delta_vs_full": -0.0014606249999999932
+    },
+    "demographics_only": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.99890625,
+      "auc_ci_low": 0.9956214407132001,
+      "auc_ci_high": 1.0,
+      "brier": 0.1953575,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.19465384615384615,
+        "price_sensitivity=low": 0.21476296296296302,
+        "price_sensitivity=mid": 0.17662962962962966,
+        "wait_tolerance_minutes=high": 0.17951346153846157,
+        "wait_tolerance_minutes=low": 0.22126851851851861,
+        "wait_tolerance_minutes=mid": 0.18470370370370373,
+        "has_transit_alternative=False": 0.19562042253521125,
+        "has_transit_alternative=True": 0.19328333333333333
+      },
+      "ks_passed": 2,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.16489361702127658,
+          "p_value": 0.011935754467229007,
+          "passed": false
+        },
+        "accepted_wait": {
+          "statistic": 0.0851063829787234,
+          "p_value": 0.5049548311145582,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 0.9523809523809523,
+          "p_value": 1.5605902670238322e-10,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.10106382978723404,
+          "p_value": 0.2927982532598893,
+          "passed": true
+        }
+      },
+      "elasticity": -0.44585071360912243,
+      "elasticity_ci_low": -0.9758136179400647,
+      "elasticity_ci_high": 0.2830684272673118,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "PASS",
+      "accept_rate_by_offer": {
+        "as_taken": 0.5375,
+        "price_x0.8_surge_x1.0": 0.775,
+        "price_x1.0_surge_x2.0": 0.4625,
+        "price_x1.25_surge_x1.0": 0.3125,
+        "price_x1.25_surge_x2.0": 0.175,
+        "price_x1.8_surge_x1.0": 0.0875
+      },
+      "unparsed_decisions": 1,
+      "tool_calls_per_decision": 3.0,
+      "cost_usd": 0.28893340200000056,
+      "cost_per_1k": 0.6019445875000012,
+      "latency_p50": 4.217639208014589,
+      "latency_p95": 5.108885958979953,
+      "auc_delta_vs_full": 0.00031250000000004885,
+      "brier_delta_vs_full": 0.006454374999999984
+    },
+    "no_tools": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.999375,
+      "auc_ci_low": 0.9976292319909412,
+      "auc_ci_high": 1.0,
+      "brier": 0.2563375,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.24159230769230772,
+        "price_sensitivity=low": 0.2812574074074074,
+        "price_sensitivity=mid": 0.24561666666666665,
+        "wait_tolerance_minutes=high": 0.25897884615384614,
+        "wait_tolerance_minutes=low": 0.23258703703703706,
+        "wait_tolerance_minutes=mid": 0.2775444444444445,
+        "has_transit_alternative=False": 0.25123380281690133,
+        "has_transit_alternative=True": 0.29660000000000003
+      },
+      "ks_passed": 1,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.22748815165876776,
+          "p_value": 3.376974380240291e-05,
+          "passed": false
+        },
+        "accepted_wait": {
+          "statistic": 0.11848341232227488,
+          "p_value": 0.10341790213980225,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.1848341232227488,
+          "p_value": 0.00144499780852585,
+          "passed": false
+        }
+      },
+      "elasticity": -2.7714648656164935,
+      "elasticity_ci_low": -3.738803669648106,
+      "elasticity_ci_high": -2.118074657399682,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "FAIL",
+      "accept_rate_by_offer": {
+        "as_taken": 0.625,
+        "price_x0.8_surge_x1.0": 0.725,
+        "price_x1.0_surge_x2.0": 0.15,
+        "price_x1.25_surge_x1.0": 0.55,
+        "price_x1.25_surge_x2.0": 0.15,
+        "price_x1.8_surge_x1.0": 0.4375
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 0.0,
+      "cost_usd": 0.175373562,
+      "cost_per_1k": 0.36536158750000003,
+      "latency_p50": 2.7632193749886937,
+      "latency_p95": 3.38830349969503,
+      "auc_delta_vs_full": 0.0007812500000000666,
+      "brier_delta_vs_full": 0.06743437499999999
+    },
+    "logit_baseline": {
+      "n_decisions": 480,
+      "discriminator_auc": 0.9990625000000001,
+      "auc_ci_low": 0.9962484903979192,
+      "auc_ci_high": 1.0,
+      "brier": 0.1170083878500465,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.11582399111100511,
+        "price_sensitivity=low": 0.1685151480624581,
+        "price_sensitivity=mid": 0.06664215783078588,
+        "wait_tolerance_minutes=high": 0.13281754606668839,
+        "wait_tolerance_minutes=low": 0.11154174099048715,
+        "wait_tolerance_minutes=mid": 0.1072514008713581,
+        "has_transit_alternative=False": 0.12185562305073791,
+        "has_transit_alternative=True": 0.07876908793348075
+      },
+      "ks_passed": 3,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.0842911877394636,
+          "p_value": 0.3123414439805668,
+          "passed": true
+        },
+        "accepted_wait": {
+          "statistic": 0.10727969348659004,
+          "p_value": 0.09918127382464491,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.0421455938697318,
+          "p_value": 0.9750299120415417,
+          "passed": true
+        }
+      },
+      "elasticity": -1.6264983104135196,
+      "elasticity_ci_low": -2.8624427821467577,
+      "elasticity_ci_high": -1.1096427056267693,
+      "elasticity_sign": "negative",
+      "elasticity_verdict": "FAIL",
+      "accept_rate_by_offer": {
+        "as_taken": 0.7625,
+        "price_x0.8_surge_x1.0": 0.8,
+        "price_x1.0_surge_x2.0": 0.45,
+        "price_x1.25_surge_x1.0": 0.625,
+        "price_x1.25_surge_x2.0": 0.4125,
+        "price_x1.8_surge_x1.0": 0.2125
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 0.0,
+      "cost_usd": 0.0,
+      "cost_per_1k": 0.0,
+      "latency_p50": 0.013905916537623852,
+      "latency_p95": 0.014060631243046373,
+      "auc_delta_vs_full": 0.0004687500000001288,
+      "brier_delta_vs_full": -0.07189473714995351
+    },
+    "random_baseline": {
+      "n_decisions": 480,
+      "discriminator_auc": 1.0,
+      "auc_ci_low": 1.0,
+      "auc_ci_high": 1.0,
+      "brier": 0.3125,
+      "brier_by_segment": {
+        "price_sensitivity=high": 0.3125,
+        "price_sensitivity=low": 0.3125,
+        "price_sensitivity=mid": 0.3125,
+        "wait_tolerance_minutes=high": 0.3125,
+        "wait_tolerance_minutes=low": 0.3125,
+        "wait_tolerance_minutes=mid": 0.3125,
+        "has_transit_alternative=False": 0.3125,
+        "has_transit_alternative=True": 0.3125
+      },
+      "ks_passed": 3,
+      "ks_marginals": {
+        "accepted_fare": {
+          "statistic": 0.1297709923664122,
+          "p_value": 0.22047507875960723,
+          "passed": true
+        },
+        "accepted_wait": {
+          "statistic": 0.1450381679389313,
+          "p_value": 0.12720600713159555,
+          "passed": true
+        },
+        "accept_rate_by_hour": {
+          "statistic": 1.0,
+          "p_value": 3.715691111961505e-12,
+          "passed": false
+        },
+        "purpose_mix": {
+          "statistic": 0.08396946564885496,
+          "p_value": 0.746977616507181,
+          "passed": true
+        }
+      },
+      "elasticity": 0.25654105816096123,
+      "elasticity_ci_low": -0.14030028031025524,
+      "elasticity_ci_high": 0.8285153153791232,
+      "elasticity_sign": "non_negative",
+      "elasticity_verdict": "FAIL",
+      "accept_rate_by_offer": {
+        "as_taken": 0.2375,
+        "price_x0.8_surge_x1.0": 0.2875,
+        "price_x1.0_surge_x2.0": 0.3,
+        "price_x1.25_surge_x1.0": 0.2375,
+        "price_x1.25_surge_x2.0": 0.275,
+        "price_x1.8_surge_x1.0": 0.3
+      },
+      "unparsed_decisions": 0,
+      "tool_calls_per_decision": 0.0,
+      "cost_usd": 0.0,
+      "cost_per_1k": 0.0,
+      "latency_p50": 4.208995960652828e-06,
+      "latency_p95": 5.500041879713535e-06,
+      "auc_delta_vs_full": 0.0014062500000000533,
+      "brier_delta_vs_full": 0.123596875
+    }
+  }
+}

@@ -68,7 +68,7 @@ class OfflineBackend:
             "reasoning": (
                 f"offline deterministic policy: accept prob {prob:.2f} at surge {surge:.2f}"
             ),
-            "confidence": round(abs(prob - 0.5) * 2.0, 3),
+            "confidence": round(prob if action == "accept" else 1.0 - prob, 3),
             "reservation_fare": round(quoted_fare * (1.0 + max(prob - 0.5, 0.0) * 0.8), 2),
             "tools_called": [],
         }

@@ -7,7 +7,7 @@ request-to-pickup wait. Variants apply price and surge multipliers:
 - ``(price_mult, surge_mult) = (1.0, 1.0)`` -> the base offer; the real rider
   took this trip, so it carries a real accept label (y=1).
 - ``(1.8, 1.0)`` -> clearly-too-expensive counterfactual; labeled y=0.
-- the remaining variants are unlabeled (no honest real counterpart).
+- the remaining variants are unlabeled (no real counterpart).
 
 Documented synthetic fields (absent from TLC data): ``weather`` (seeded draw),
 ``eta_framing`` (deterministic rotation over the variant grid), ``time_of_day``

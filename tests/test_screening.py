@@ -145,3 +145,13 @@ def test_power_matches_closed_form_two_proportion() -> None:
         pass
     else:
         raise AssertionError("zero effect should raise")
+
+
+def test_screen_works_with_one_offer_per_rider() -> None:
+    trace = _synthetic_trace(np.random.default_rng(3), n_riders=200, offers_per_cell=1, lift=0.3)
+    cell = ScreeningCell("discount_20pct", 0.8, 1.0, "test")
+    result = screen_cell(trace, cell, seed=3, n_boot_riders=200, n_boot_samples=50)
+    primary = result["metrics"]["accept_rate"]
+    assert result["n_pre"] == 0
+    assert primary["cuped_var_reduction"] == 0.0
+    assert primary["ci"][0] < 0.3 < primary["ci"][1]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -235,12 +236,14 @@ def test_end_to_end_evaluation(
     tmp_path: Path, trips_fixture: Path, personas_fixture: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import rider_sim.eval.report as report_module
+    import rider_sim.eval.runner as runner_module
     import rider_sim.eval.traces as traces_module
 
     traces_dir = tmp_path / "traces"
     reports_dir = tmp_path / "reports"
     monkeypatch.setattr(traces_module, "TRACES_DIR", traces_dir)
     monkeypatch.setattr(report_module, "REPORTS_DIR", reports_dir)
+    monkeypatch.setattr(runner_module, "REPORTS_DIR", reports_dir)
     monkeypatch.setattr(report_module, "FIGURES_DIR", reports_dir / "figures")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -264,3 +267,7 @@ def test_end_to_end_evaluation(
     assert (figures_dir / "ablations.png").exists()
     assert (figures_dir / "distributions.png").exists()
     assert len(list((traces_dir / "testrun").glob("*.parquet"))) == 7
+    metrics = json.loads((reports_dir / "metrics_testrun.json").read_text())["configs"]
+    assert metrics["full"]["n_decisions"] == 8 * 6
+    assert metrics["full"]["unparsed_decisions"] == 0
+    assert len(metrics["full"]["accept_rate_by_offer"]) == 6

@@ -3,7 +3,7 @@
 Ground-truth labels come from the real data: base offers (price/surge
 multiplier 1.0) reproduce trips the real rider actually took, so y=1; the
 x1.8-fare counterfactuals are labeled y=0 (documented construction -- real
-TLC records contain no rejects). Intermediate variants have no honest label
+TLC records contain no rejects). Intermediate variants have no real answer
 and are excluded.
 
 Predicted accept probability per decision is config-specific:

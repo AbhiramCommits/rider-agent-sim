@@ -10,8 +10,8 @@ Notes:
   return "this rider's" history separately from the market's.
 - ``check_transit_alternative`` derives transit minutes from the lane's real
   median trip miles (at a 12 mph transit speed) because the TLC data contains
-  no transit feed; the $2.90 base fare is the MTA flat fare. Documented
-  honestly: transit minutes are a data-derived heuristic, not a GTFS feed.
+  no transit feed; the $2.90 base fare is the MTA flat fare. Transit
+  minutes are a data-derived heuristic, not a GTFS feed.
 """
 
 from __future__ import annotations
