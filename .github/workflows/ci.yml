@@ -62,6 +62,12 @@ jobs:
       - name: Fit personas
         run: uv run python -m rider_sim personas --n 2000 --seed 7
 
+      - name: Upload the rider panel
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel
+          path: data/processed/*.*
+
       - name: Run deterministic evaluation (offline backend + committed response cache)
         run: |
           uv run python -m rider_sim evaluate --run-id gate --ablations all \
