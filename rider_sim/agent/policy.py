@@ -12,8 +12,8 @@ The two baselines share the same ``decide(offer) -> Decision`` interface:
 - :class:`LogitRiderAgent` -- a multinomial logit fit on real trip data.
   Real trips are all accepted by construction, so non-accept labels are
   counterfactual variants of real trips (large fare / surge perturbations
-  labeled reject / wait_for_better / switch_mode). This is documented
-  honestly: the accept coefficients are identified from real behavior; the
+  labeled reject / wait_for_better / switch_mode). The
+  accept coefficients are identified from real behavior; the
   other action classes are counterfactual constructs.
 - :class:`RandomRiderAgent` -- uniform random actions (the comparison floor).
 """
@@ -150,12 +150,13 @@ class LLMRiderAgent:
         return Decision(
             action="reject",
             reasoning="model output failed validation twice; recorded as parse failure",
-            confidence=0.0,
+            # 0.5 says nothing either way; 0 would count as a certain "accept".
+            confidence=0.5,
             reservation_fare=round(offer.quoted_fare, 2),
             tools_called=list(tools_called),
         )
 
-    async def _decide_async(self, offer: RideOffer) -> Decision:
+    async def decide_async(self, offer: RideOffer) -> Decision:
         system, user_content = self.build_prompt(offer)
         messages: list[LLMMessage] = [LLMMessage(role="user", content=user_content)]
         tools_called: list[str] = []
@@ -229,7 +230,7 @@ class LLMRiderAgent:
         return decision
 
     def decide(self, offer: RideOffer) -> Decision:
-        return asyncio.run(self._decide_async(offer))
+        return asyncio.run(self.decide_async(offer))
 
 
 def fit_logit_model(trips_path: Path, seed: int | None) -> tuple[LogisticRegression, list[str]]:

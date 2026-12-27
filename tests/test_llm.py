@@ -206,3 +206,20 @@ def test_client_cost_tracking(tmp_path: Path) -> None:
     asyncio.run(client.complete(_request()))
     monkeypatch_env.undo()
     assert client.cost_usd > 0
+
+
+def test_cost_uses_the_providers_token_counts(monkeypatch: pytest.MonkeyPatch) -> None:
+    class MeteredBackend:
+        name = "openai"
+
+        async def complete(self, request: LLMRequest) -> LLMResponse:
+            return LLMResponse(
+                content="ok", input_tokens=1000, cached_input_tokens=400, output_tokens=100
+            )
+
+    monkeypatch.setenv("OPENAI_INPUT_PRICE_PER_1M", "1.0")
+    monkeypatch.setenv("OPENAI_CACHED_INPUT_PRICE_PER_1M", "0.5")
+    monkeypatch.setenv("OPENAI_OUTPUT_PRICE_PER_1M", "2.0")
+    client = LLMClient(backend=MeteredBackend(), cache_db=None)
+    asyncio.run(client.complete(_request()))
+    assert client.cost_usd == pytest.approx((600 * 1.0 + 400 * 0.5 + 100 * 2.0) / 1e6)

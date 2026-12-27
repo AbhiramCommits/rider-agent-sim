@@ -14,11 +14,12 @@ dist/
 
 # Generated evaluation reports
 /reports/*
-!/reports/metrics.json
-!/reports/fidelity_final-offline.md
-!/reports/screening_final-offline.md
-!/reports/figures/final-offline/
-!/reports/figures/final-offline/**
+!/reports/*_deepseek-flash.*
+!/reports/*_offline.*
+!/reports/figures/
+/reports/figures/*
+!/reports/figures/deepseek-flash/
+!/reports/figures/offline/
 
 # Tool caches
 .pytest_cache/

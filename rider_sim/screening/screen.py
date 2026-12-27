@@ -1,4 +1,4 @@
-"""Intervention screening: simulated lift of cells vs control, with honest noise.
+"""Intervention screening: simulated lift of cells vs control, with its uncertainty.
 
 For each intervention cell (a price/surge variant of the same underlying real
 trips) the lift vs the control cell is computed per rider -- a paired design,
@@ -61,12 +61,15 @@ def cell_rows(trace: pd.DataFrame, cell: ScreeningCell) -> pd.DataFrame:
 
 
 def _split_pre_post(cell_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Deterministic pre/post split of one cell's offers per rider."""
+    """Deterministic pre/post split of one cell's offers per rider.
+
+    A rider with a single offer keeps it in the post window and has no pre window.
+    """
     ordered = cell_df.sort_values(["rider_id", "offer_id"])
     pre_parts: list[pd.DataFrame] = []
     post_parts: list[pd.DataFrame] = []
     for _, group in ordered.groupby("rider_id", sort=True):
-        n_pre = max(1, int(len(group) * PRE_SPLIT))
+        n_pre = max(1, int(len(group) * PRE_SPLIT)) if len(group) > 1 else 0
         pre_parts.append(group.iloc[:n_pre])
         post_parts.append(group.iloc[n_pre:])
     return pd.concat(pre_parts), pd.concat(post_parts)
@@ -114,13 +117,18 @@ def _metric_deltas(
     per-rider decision inputs for the sampling bootstrap."""
     cell_metrics = _observed_metrics(cell_post)
     control_metrics = _observed_metrics(control_post)
-    covariate_metrics = _observed_metrics(control_pre)
     riders = sorted(set(cell_metrics.index) & set(control_metrics.index))
     deltas = {
         metric: (cell_metrics.loc[riders, metric] - control_metrics.loc[riders, metric]).to_numpy()
         for metric in METRICS
     }
-    covariates = {metric: covariate_metrics.loc[riders, metric].to_numpy() for metric in METRICS}
+    if control_pre.empty:  # a constant covariate turns the CUPED adjustment off
+        covariates = {metric: np.zeros(len(riders)) for metric in METRICS}
+    else:
+        covariate_metrics = _observed_metrics(control_pre)
+        covariates = {
+            metric: covariate_metrics.loc[riders, metric].to_numpy() for metric in METRICS
+        }
     grouped_cell = {int(cast(int, r)): g for r, g in cell_post.groupby("rider_id", sort=True)}
     grouped_control = {int(cast(int, r)): g for r, g in control_post.groupby("rider_id", sort=True)}
     inputs: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}

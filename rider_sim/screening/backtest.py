@@ -11,7 +11,7 @@ of the simulated accept rates on trace offers whose surge falls in the same
 bands. Verdicts: PASS (CI covers the real value and directions agree),
 PARTIAL (direction agrees but CI misses), FAIL (direction disagrees).
 
-Honesty note: the real trip shares reflect the *equilibrium* allocation of
+Note: the real trip shares reflect the *equilibrium* allocation of
 rides (demand and supply together), not a controlled experiment, so exact
 agreement is not expected; the back-test is a directional sanity gate and a
 documented failure mode is a real result.

@@ -40,7 +40,7 @@ trained on all data; they name failure modes, they do not infer causality.
 
 Ground-truth labels come from the real data: base offers (price/surge
 multiplier 1.0) reproduce trips the real rider took, so y = 1; the x1.8-fare
-counterfactuals are labeled y = 0. Intermediate variants have no honest label
+counterfactuals are labeled y = 0. Intermediate variants have no real answer
 and are excluded. **Assumption:** the x1.8 counterfactual would have been
 rejected -- documented as a construction, since real TLC records contain no
 rejects. Predicted accept probability per config: LLM configs map the

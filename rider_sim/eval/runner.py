@@ -14,6 +14,7 @@ Flow per run:
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 import os
@@ -26,7 +27,13 @@ import pandas as pd
 from dotenv import load_dotenv
 from rich.console import Console
 
-from rider_sim.agent.llm import LLMBackend, LLMClient, resolve_backend
+from rider_sim.agent.llm import (
+    CALL_COSTS,
+    DEFAULT_OPENAI_MODEL,
+    LLMBackend,
+    LLMClient,
+    resolve_backend,
+)
 from rider_sim.agent.memory import RiderMemory
 from rider_sim.agent.policy import (
     LLMRiderAgent,
@@ -68,6 +75,10 @@ from rider_sim.eval.traces import save_trace
 from rider_sim.personas import RiderPersona, load_personas
 
 console = Console()
+
+# Riders decided at the same time. One rider's offers stay in order, because
+# each decision goes into that rider's memory.
+PARALLEL_RIDERS = int(os.getenv("RIDER_SIM_PARALLEL_RIDERS", "32"))
 
 
 def resolve_eval_backend(provider: str) -> LLMBackend:
@@ -135,17 +146,26 @@ def run_config(
     run_id: str,
     cache_db: Path | None,
     trips_path: Path,
+    loop: asyncio.Runner,
 ) -> tuple[pd.DataFrame, float, list[float]]:
-    """Run one config over all offers; return (trace, total_cost_usd, latencies)."""
-    rows: list[dict[str, object]] = []
-    latencies: list[float] = []
+    """Run one config over all offers; return (trace, total_cost_usd, latencies).
+
+    All configs share ``loop``, because the provider's HTTP client is tied to
+    the event loop it was first used on.
+    """
     client: LLMClient | None = (
-        LLMClient(backend=backend, cache_db=cache_db) if config.kind == "llm" else None
+        LLMClient(backend=backend, cache_db=cache_db, max_concurrency=PARALLEL_RIDERS)
+        if config.kind == "llm"
+        else None
     )
     shared_logit_model = fit_logit_model(trips_path, seed)[0] if config.kind == "logit" else None
 
-    for rider_id, rider_offers in offers.groupby("rider_id", sort=True):
-        persona = personas[int(cast(int, rider_id))]
+    async def run_rider(
+        rider_id: int, rider_offers: pd.DataFrame
+    ) -> tuple[list[dict[str, object]], list[float]]:
+        rows: list[dict[str, object]] = []
+        latencies: list[float] = []
+        persona = personas[rider_id]
         agent = _make_agent(config, persona, backend, client, seed, shared_logit_model)
         for offer_record in rider_offers.to_dict("records"):
             offer = EvalOffer(
@@ -167,11 +187,16 @@ def run_config(
                 is_base=bool(offer_record["is_base"]),
                 reject_counterfactual=bool(offer_record["reject_counterfactual"]),
             ).to_ride_offer()
-            cost_before = client.cost_usd if client is not None else 0.0
+            call_costs: list[float] = []
+            CALL_COSTS.set(call_costs)
             started = time.perf_counter()
-            decision = agent.decide(offer)
+            parse_ok = True
+            if isinstance(agent, LLMRiderAgent):
+                decision = await agent.decide_async(offer)
+                parse_ok = bool(agent.decisions[-1]["parse_ok"])
+            else:
+                decision = agent.decide(offer)
             latencies.append(time.perf_counter() - started)
-            cost_delta = (client.cost_usd if client is not None else 0.0) - cost_before
             if isinstance(agent, LogitRiderAgent):
                 p_accept = agent.accept_probability(offer)
             elif isinstance(agent, RandomRiderAgent):
@@ -210,7 +235,9 @@ def run_config(
                     "has_transit_alternative": persona.has_transit_alternative,
                     "income_bracket": persona.income_bracket,
                     "loyalty_tier": persona.loyalty_tier,
-                    "cost_usd": cost_delta,
+                    "cost_usd": sum(call_costs),
+                    "parse_ok": parse_ok,
+                    "tool_calls": len(decision.tools_called),
                     "prompt_version": (
                         "rider_agent.v1"
                         if config.kind == "llm" and config.prompt == "v1"
@@ -220,6 +247,27 @@ def run_config(
                     ),
                 }
             )
+        return rows, latencies
+
+    async def run_all() -> list[tuple[list[dict[str, object]], list[float]]]:
+        slots = asyncio.Semaphore(PARALLEL_RIDERS)
+
+        async def limited(
+            rider_id: int, group: pd.DataFrame
+        ) -> tuple[list[dict[str, object]], list[float]]:
+            async with slots:
+                return await run_rider(rider_id, group)
+
+        return await asyncio.gather(
+            *(
+                limited(int(cast(int, rider_id)), group)
+                for rider_id, group in offers.groupby("rider_id", sort=True)
+            )
+        )
+
+    results = loop.run(run_all())
+    rows = [row for rider_rows, _ in results for row in rider_rows]
+    latencies = [value for _, rider_latencies in results for value in rider_latencies]
     trace = pd.DataFrame(rows)
     save_trace(run_id, config.name, rows)
     if client is not None:
@@ -266,14 +314,15 @@ def run_evaluation(
     latencies: dict[str, list[float]] = {}
     scores: dict[str, tuple[list[float], list[float]]] = {}
 
+    with asyncio.Runner() as loop:
+        for config in configs:
+            console.log(f"[bold]running config[/bold] {config.name} (backend={backend.name})")
+            traces[config.name], costs[config.name], latencies[config.name] = run_config(
+                config, offers, personas, backend, seed, run_id, cache_db, trips_path, loop
+            )
+
     for config in configs:
-        console.log(f"[bold]running config[/bold] {config.name} (backend={backend.name})")
-        trace, cost_usd, config_latencies = run_config(
-            config, offers, personas, backend, seed, run_id, cache_db, trips_path
-        )
-        traces[config.name] = trace
-        costs[config.name] = cost_usd
-        latencies[config.name] = config_latencies
+        trace = traces[config.name]
         sim_feats = sequence_features(sim_events(trace), market_fares, seed)
         discriminator = run_discriminator(real_feats, sim_feats, seed=seed, n_bootstrap=n_bootstrap)
         metrics_by_config[config.name] = {
@@ -312,6 +361,19 @@ def run_evaluation(
         real_events=events,
         seed=seed,
     )
+
+
+def accept_rate_by_offer(trace: pd.DataFrame) -> dict[str, float]:
+    """Accept rate on the real trips as taken, and on each changed version of them.
+
+    The first number is the only one with a real answer: every one of those
+    trips was taken, so a perfect copy of the riders would score 1.0.
+    """
+    rates = {"as_taken": float(trace.loc[trace["is_base"], "accepted"].mean())}
+    changed = trace[~trace["is_base"]]
+    for (price, surge), group in changed.groupby(["price_mult", "surge_mult"]):
+        rates[f"price_x{price}_surge_x{surge}"] = float(group["accepted"].mean())
+    return rates
 
 
 def _write_metrics_json(
@@ -365,6 +427,9 @@ def _write_metrics_json(
                 else "non_negative"
             ),
             "elasticity_verdict": mechanism["verdict"],
+            "accept_rate_by_offer": accept_rate_by_offer(traces[name]),
+            "unparsed_decisions": int((~traces[name]["parse_ok"]).sum()),
+            "tool_calls_per_decision": float(traces[name]["tool_calls"].mean()),
             "cost_usd": costs[name],
             "cost_per_1k": cost_per_1k(costs[name], n_decisions),
             "latency_p50": float(np.percentile(config_latency, 50)),
@@ -377,10 +442,13 @@ def _write_metrics_json(
     payload: dict[str, Any] = {
         "run_id": run_id,
         "provider": provider,
+        "model": DEFAULT_OPENAI_MODEL if provider == "openai" else None,
         "seed": seed,
         "configs": rows,
     }
+    text = json.dumps(payload, indent=2, default=str)
     path = REPORTS_DIR / "metrics.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, default=str))
+    path.write_text(text)
+    (REPORTS_DIR / f"metrics_{run_id}.json").write_text(text)
     return path
